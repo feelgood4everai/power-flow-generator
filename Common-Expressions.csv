@@ -1,0 +1,126 @@
+Common Expressions Reference for Power Automate
+
+DATE/TIME FUNCTIONS
+Expression,Description,Example Output
+@utcNow(),Current UTC timestamp,2024-01-15T10:30:00.0000000Z
+@addDays(timestamp days),Add days to timestamp,@addDays(utcNow() 7)
+@addHours(timestamp hours),Add hours,@addHours(utcNow() 2)
+@addMinutes(timestamp minutes),Add minutes,@addMinutes(utcNow() 30)
+@startOfDay(timestamp),Start of day (midnight),2024-01-15T00:00:00Z
+@startOfMonth(timestamp),First day of month,2024-01-01T00:00:00Z
+@startOfWeek(timestamp),First day of week (Sunday),2024-01-14T00:00:00Z
+@formatDateTime(timestamp format),Format timestamp,@formatDateTime(utcNow() 'yyyy-MM-dd')
+@dayOfWeek(timestamp),Day of week (0=Sunday),1
+@dayOfMonth(timestamp),Day of month,15
+@dayOfYear(timestamp),Day of year,15
+@month(timestamp),Month number,1
+@year(timestamp),Year,2024
+
+STRING FUNCTIONS
+Expression,Description,Example
+@concat(string1 string2 ...),Concatenate strings,@concat('Hello' ' ' 'World')
+@split(string delimiter),Split into array,@split('a b c' ' ')
+@replace(string old new),Replace substring,@replace('Hello' 'l' 'x')
+@substring(string start length),Extract substring,@substring('Hello' 0 3)
+@indexOf(string search),Find position,@indexOf('Hello' 'l')
+@lastIndexOf(string search),Find last position,@lastIndexOf('Hello' 'l')
+@toLower(string),Lowercase,@toLower('HELLO')
+@toUpper(string),Uppercase,@toUpper('hello')
+@trim(string),Remove whitespace,@trim('  hello  ')
+@startsWith(string value),Check prefix,@startsWith('Hello' 'He')
+@endsWith(string value),Check suffix,@endsWith('Hello' 'lo')
+@contains(string value),Check contains,@contains('Hello' 'll')
+@length(string),String length,@length('Hello')
+@guid(),Generate new GUID,12345678-1234-1234-1234-123456789012
+
+LOGIC FUNCTIONS
+Expression,Description,Example
+@if(condition trueValue falseValue),Conditional,@if(true 'yes' 'no')
+@equals(value1 value2),Equality check,@equals(1 1)
+@and(condition1 condition2),Logical AND,@and(true true)
+@or(condition1 condition2),Logical OR,@or(true false)
+@not(condition),Logical NOT,@not(false)
+@greater(value1 value2),Greater than,@greater(5 3)
+@less(value1 value2),Less than,@less(3 5)
+@greaterOrEquals(v1 v2),Greater or equal,@greaterOrEquals(5 5)
+@lessOrEquals(v1 v2),Less or equal,@lessOrEquals(3 3)
+@empty(value),Check if empty,@empty('')
+@coalesce(value1 value2 ...),First non-null,@coalesce(null 'default' 'other')
+
+COLLECTION FUNCTIONS
+Expression,Description,Example
+@length(collection),Item count,@length(body('Get_items')?['value'])
+@first(collection),First item,@first(body('Get_items')?['value'])
+@last(collection),Last item,@last(body('Get_items')?['value'])
+@take(collection count),First N items,@take(body('Get_items')?['value'] 5)
+@skip(collection count),Skip N items,@skip(body('Get_items')?['value'] 10)
+@join(collection delimiter),Join array to string,@join(variables('array') ',')
+@contains(collection item),Check contains,@contains(variables('array') 'value')
+@union(collection1 collection2),Merge unique,@union(array1 array2)
+@intersection(c1 c2),Common items,@intersection(array1 array2)
+
+MATH FUNCTIONS
+Expression,Description,Example
+@add(num1 num2),Addition,@add(5 3)
+@sub(num1 num2),Subtraction,@sub(10 4)
+@mul(num1 num2),Multiplication,@mul(6 7)
+@div(num1 num2),Division,@div(20 4)
+@mod(num1 num2),Modulo,@mod(10 3)
+@min(num1 num2),Minimum,@min(5 10)
+@max(num1 num2),Maximum,@max(5 10)
+@rand(min max),Random number,@rand(1 100)
+@float(string),Convert to float,@float('3.14')
+@int(string),Convert to integer,@int('42')
+
+DATA ACCESS PATTERNS
+Expression,Description,Context
+@triggerBody(),Entire trigger payload,Triggers
+@triggerBody()?['property'],Safe property access,Triggers
+@outputs('ActionName'),Entire action output,Actions
+@outputs('Action')?['property'],Action output property,Actions
+@body('ActionName'),Same as outputs,Actions
+@items('LoopName'),Current loop item,Apply to each
+@variables('VarName'),Variable value,Variables
+@parameters('ParamName'),Parameter value,Parameters
+@workflow()?['run']?['id'],Current run ID,Workflow
+@workflow()?['run']?['name'],Current run name,Workflow
+
+SHAREPOINT SPECIFIC
+Expression,Description
+@triggerBody()?['ID'],Item ID
+@triggerBody()?['Title'],Item title
+@triggerBody()?['{InternalName}'],Custom column
+@triggerBody()?['Author']?['DisplayName'],Created by
+@triggerBody()?['Editor']?['DisplayName'],Modified by
+@triggerBody()?['Created'],Creation date
+@triggerBody()?['Modified'],Modified date
+@triggerBody()?['File']?['Name'],File name
+@triggerBody()?['Folder']?['Name'],Folder name
+
+TEAMS SPECIFIC
+Expression,Description
+@triggerBody()?['id'],Message ID
+@triggerBody()?['body']?['content'],Message text
+@triggerBody()?['from']?['user']?['displayName'],Sender name
+@triggerBody()?['createdDateTime'],Timestamp
+@triggerBody()?['channelIdentity']?['channelId'],Channel ID
+@triggerBody()?['channelIdentity']?['teamId'],Team ID
+
+EXCEL SPECIFIC
+Expression,Description
+@triggerBody()?['id'],Row key value
+@triggerBody()?['{ColumnName}'],Column value
+@outputs('GetRows')?['value'],All rows array
+@length(body('GetRows')?['value']),Row count
+
+COMMON COMBINATIONS
+Scenario,Expression
+Today date only,@formatDateTime(utcNow() 'yyyy-MM-dd')
+7 days from now,@formatDateTime(addDays(utcNow() 7) 'yyyy-MM-dd')
+File name with timestamp,@concat('Report_' formatDateTime(utcNow() 'yyyyMMdd') '.xlsx')
+Full name from parts,@concat(triggerBody()?['FirstName'] ' ' triggerBody()?['LastName'])
+Status with default,@coalesce(triggerBody()?['Status'] 'Pending')
+Safe number conversion,@float(coalesce(triggerBody()?['Amount'] '0'))
+Conditional message,@if(equals(triggerBody()?['Status'] 'Approved') '✓ Approved' '⏳ Pending')
+Filtered item count,@length(body('Get_items')?['value'])
+First item property,@first(body('Get_items')?['value'])?['Title']

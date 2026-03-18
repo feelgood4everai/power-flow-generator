@@ -1,0 +1,58 @@
+SharePoint Connector Reference (shared_sharepointonline)
+
+TRIGGERS
+Operation ID,Trigger Name,Description,Parameters Required
+GetOnNewItems,When an item is created,Fires when a new item is added to a SharePoint list,"dataset (site URL), table (list name)"
+GetOnUpdatedItems,When an item is created or modified,Fires when an item is created or modified in a list,"dataset (site URL), table (list name)"
+GetOnDeletedItems,When an item is deleted,Fires when an item is deleted from a list,"dataset (site URL), table (list name)"
+OnNewFile,When a file is created,Fires when a file is created in a document library,"dataset (site URL), folderId"
+OnUpdatedFile,When a file is created or modified,Fires when a file is created or modified,"dataset (site URL), folderId"
+OnDeletedFile,When a file is deleted,Fires when a file is deleted from a library,"dataset (site URL), folderId"
+
+ACTIONS
+Operation ID,Action Name,Description,Parameters Required
+CreateItem,Create item,Creates a new item in a SharePoint list,"dataset, table, item (object with column values)"
+GetItem,Get item,Retrieves a single item by ID,"dataset, table, id"
+GetItems,Get items,Retrieves multiple items with optional filter,"dataset, table, $filter (optional), $top (optional)"
+UpdateItem,Update item,Updates an existing item,"dataset, table, id, item"
+DeleteItem,Delete item,Deletes an item by ID,"dataset, table, id"
+CreateFile,Create file,Creates a new file in a document library,"dataset, folderPath, name, body"
+GetFileContent,Get file content,Retrieves file content by path,"dataset, id (file path)"
+GetFileMetadata,Get file metadata,Retrieves file metadata,"dataset, id"
+CopyFile,Copy file,Copies a file to a new location,"dataset, source, destination, overwrite"
+MoveFile,Move file,Moves a file to a new location,"dataset, source, destination, overwrite"
+
+PARAMETERS
+Parameter Name,Type,Description,Example Value
+dataset,string,SharePoint site URL,https://contoso.sharepoint.com/sites/HR
+table,string,List or library display name,Employee Records
+id,integer,Item ID or file path,42 or /folder/file.txt
+item,object,Column values as key-value pairs,"{""Title"":""John"",""Status"":""Active""}"
+$filter,string,OData filter query,Status eq 'Pending'
+$top,integer,Maximum items to return,100
+folderId,string,Folder path or ID,/Shared Documents/Reports
+folderPath,string,Destination folder path,/Shared Documents/Archive
+name,string,File name including extension,Report.pdf
+body,string or binary,File content,Base64 encoded or binary
+source,string,Source file path,/source/file.txt
+destination,string,Destination path,/dest/file.txt
+overwrite,boolean,Whether to overwrite existing file,true or false
+
+DYNAMIC CONTENT
+Property Path,Description,Example
+triggerBody()?['ID'],Item ID,42
+triggerBody()?['Title'],Item Title,Project Alpha
+triggerBody()?['Created'],Creation timestamp,2024-01-15T10:30:00Z
+triggerBody()?['Author']?['DisplayName'],Created by name,John Smith
+triggerBody()?['Modified'],Last modified timestamp,2024-01-16T14:20:00Z
+triggerBody()?['Editor']?['DisplayName'],Modified by name,Jane Doe
+triggerBody()?['{ColumnInternalName}'],Custom column value,Any value
+
+COMMON FILTER QUERIES
+Filter Purpose,Filter Syntax
+Status equals Pending,Status eq 'Pending'
+Created today,Created ge '@{startOfDay(utcNow())}'
+Modified in last 7 days,Modified ge '@{addDays(utcNow(), -7)}'
+Title contains text,substringof('search', Title)
+ID greater than 100,ID gt 100
+Multiple conditions,Status eq 'Pending' and Priority eq 'High'

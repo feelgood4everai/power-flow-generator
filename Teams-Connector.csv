@@ -1,0 +1,64 @@
+Teams Connector Reference (shared_teams)
+
+TRIGGERS
+Operation ID,Trigger Name,Description,Parameters Required
+OnNewChannelMessage,When a new channel message is added,Fires when a message is posted in a channel,"groupId (team ID), channelId"
+WhenKeywordAdded,When keywords are mentioned,Fires when specific keywords are mentioned,"groupId, channelId, keywords"
+OnNewChatMessage,When I receive a message,Fires when user receives a chat message,None (monitors all chats)
+OnNewChannelMessageWithMentions,When I am mentioned,Fires when user is mentioned in a channel,"groupId, channelId"
+
+ACTIONS
+Operation ID,Action Name,Description,Parameters Required
+PostMessageToChannel,Post message in a chat or channel,Posts a message to a Teams channel,"groupId, channelId, body (contentType, content)"
+GetMessage,Get message,Retrieves a specific message,"groupId, channelId, messageId"
+GetReply,Get reply,Retrieves replies to a message,"groupId, channelId, messageId, replyId"
+PostReplyToChannelMessage,Reply to message,Posts a reply to a channel message,"groupId, channelId, messageId, body"
+CreateChannel,Create a channel,Creates a new channel in a team,"groupId, name, description (optional)"
+GetChannels,List channels,Lists all channels in a team,groupId
+GetTeams,List teams,Lists teams the user has access to,None
+GetTeam,Get team,Retrieves team details,groupId
+GetChannel,Get channel,Retrieves channel details,"groupId, channelId"
+
+PARAMETERS
+Parameter Name,Type,Description,Example Value
+groupId,string,Team GUID,12345678-1234-1234-1234-123456789012
+channelId,string,Channel GUID,87654321-4321-4321-4321-210987654321
+messageId,string,Message ID from trigger,1234567890
+replyId,string,Reply message ID,9876543210
+keywords,string,Comma-separated keywords,"urgent, help, alert"
+name,string,Channel name,Project Alpha
+description,string,Channel description,Discussion for Project Alpha
+contentType,string,Message format type,html or text
+content,string,Message content,"<p>Hello Team</p>"
+
+MESSAGE FORMAT
+Format Type,Content Example,Use Case
+html,"<p>Bold: <b>text</b><br>Link: <a href='url'>click</a></p>",Rich formatting with HTML
+text,"Plain text message",Simple text without formatting
+adaptiveCard,JSON object,Rich cards with buttons and inputs
+
+DYNAMIC CONTENT
+Property Path,Description,Example
+triggerBody()?['id'],Message ID,1234567890
+triggerBody()?['body']?['content'],Message content,Hello everyone
+triggerBody()?['from']?['user']?['displayName'],Sender name,John Smith
+triggerBody()?['from']?['user']?['id'],Sender user ID,user-guid-here
+triggerBody()?['createdDateTime'],Message timestamp,2024-01-15T10:30:00Z
+triggerBody()?['channelIdentity']?['channelId'],Channel ID,channel-guid
+triggerBody()?['channelIdentity']?['teamId'],Team ID,team-guid
+triggerBody()?['replyToId'],Parent message ID (for replies),parent-message-id
+triggerBody()?['messageType'],Message type,message
+
+MENTION FORMATTING
+Mention Type,HTML Syntax
+User mention,"<at id=\"0\">User Name</at>"
+Channel mention,"<at id=\"0\">Channel Name</at>"
+Team mention,"<at id=\"0\">Team Name</at>"
+
+COMMON MESSAGE PATTERNS
+Pattern,Expression
+New item notification,"New item created: @{triggerBody()?['Title']}"
+File upload notification,"File uploaded: @{triggerBody()?['Name']} by @{triggerBody()?['Author']?['DisplayName']}"
+Status update,"Status changed to: @{triggerBody()?['Status']}"
+Daily summary,"Daily summary: @{length(body('Get_items')?['value'])} items processed"
+Approval request,"Approval needed for: @{triggerBody()?['Title']}. Review at: @{triggerBody()?['Link']?['Url']}"

@@ -1,0 +1,648 @@
+{
+  "metadata": {
+    "description": "10 Example Power Automate Flows for M365 Copilot Agent",
+    "version": "1.0.0",
+    "created": "2024-01-15",
+    "connectors": ["SharePoint", "Teams", "Excel", "Outlook"]
+  },
+  "examples": [
+    {
+      "id": "EX001",
+      "name": "SharePoint Item to Teams Notification",
+      "description": "When a new item is created in SharePoint list, post notification to Teams channel",
+      "pattern": "SharePoint → Teams",
+      "trigger": "SharePoint - When item created",
+      "action": "Teams - Post message",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_item_is_created": {
+            "recurrence": {
+              "frequency": "Minute",
+              "interval": 1
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "GetOnNewItems",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/HR",
+                "table": "Employee Requests"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Post_message_to_Teams": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>New HR Request</b></p><p>Title: @{triggerBody()?['Title']}</p><p>Requested by: @{triggerBody()?['Author']?['DisplayName']}</p><p>Priority: @{triggerBody()?['Priority']}</p>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX002",
+      "name": "Excel Row to SharePoint Item",
+      "description": "When a new row is added to Excel table, create SharePoint list item",
+      "pattern": "Excel → SharePoint",
+      "trigger": "Excel - When row added",
+      "action": "SharePoint - Create item",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_a_row_is_added": {
+            "recurrence": {
+              "frequency": "Minute",
+              "interval": 1
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_excelonlinebusiness",
+                "operationId": "OnNewRow",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+              },
+              "parameters": {
+                "source": "me",
+                "drive": "b!1234567890abcdef",
+                "file": "/Project Tracker/Tasks.xlsx",
+                "table": "Tasks"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Create_SharePoint_item": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "CreateItem",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Projects",
+                "table": "Task List",
+                "item": {
+                  "Title": "@{triggerBody()?['TaskName']}",
+                  "Description": "@{triggerBody()?['Description']}",
+                  "AssignedTo": "@{triggerBody()?['AssignedTo']}",
+                  "DueDate": "@{triggerBody()?['DueDate']}",
+                  "Priority": "@{triggerBody()?['Priority']}",
+                  "Status": "Not Started"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX003",
+      "name": "Teams Message to SharePoint Log",
+      "description": "When a message is posted in Teams channel, log to SharePoint list",
+      "pattern": "Teams → SharePoint",
+      "trigger": "Teams - When message posted",
+      "action": "SharePoint - Create item",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_a_new_channel_message_is_added": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "OnNewChannelMessage",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Create_item": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "CreateItem",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Compliance",
+                "table": "Message Log",
+                "item": {
+                  "Title": "@{triggerBody()?['from']?['user']?['displayName']}",
+                  "MessageContent": "@{triggerBody()?['body']?['content']}",
+                  "PostedDate": "@{triggerBody()?['createdDateTime']}",
+                  "ChannelId": "@{triggerBody()?['channelIdentity']?['channelId']}",
+                  "MessageId": "@{triggerBody()?['id']}"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX004",
+      "name": "Excel Update to Teams Alert",
+      "description": "When an Excel row is updated, send alert to Teams",
+      "pattern": "Excel → Teams",
+      "trigger": "Excel - When row modified",
+      "action": "Teams - Post message",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_a_row_is_added_or_modified": {
+            "recurrence": {
+              "frequency": "Minute",
+              "interval": 1
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_excelonlinebusiness",
+                "operationId": "OnUpdatedRow",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+              },
+              "parameters": {
+                "source": "me",
+                "drive": "b!1234567890abcdef",
+                "file": "/Sales/Opportunities.xlsx",
+                "table": "Opportunities"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Post_message_to_Teams": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>Sales Opportunity Updated</b></p><p>Customer: @{triggerBody()?['CustomerName']}</p><p>Amount: $@{triggerBody()?['Amount']}</p><p>Stage: @{triggerBody()?['Stage']}</p><p>Last Modified: @{formatDateTime(utcNow(), 'yyyy-MM-dd HH:mm')}</p>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX005",
+      "name": "Daily SharePoint Report to Teams",
+      "description": "Daily scheduled flow that checks SharePoint list and posts summary to Teams",
+      "pattern": "Scheduled → SharePoint → Teams",
+      "trigger": "Recurrence - Daily",
+      "action": "SharePoint Get items + Teams Post",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "Daily_Report": {
+            "recurrence": {
+              "frequency": "Day",
+              "interval": 1,
+              "startTime": "2024-01-15T09:00:00Z"
+            },
+            "type": "Recurrence"
+          }
+        },
+        "actions": {
+          "Get_items_created_today": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "GetItems",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/IT",
+                "table": "Support Tickets",
+                "$filter": "Created ge '@{startOfDay(utcNow())}'",
+                "$top": 100
+              }
+            }
+          },
+          "Post_daily_summary": {
+            "runAfter": {
+              "Get_items_created_today": ["Succeeded"]
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>Daily IT Support Summary</b></p><p>Date: @{formatDateTime(utcNow(), 'yyyy-MM-dd')}</p><p>New tickets today: @{length(body('Get_items_created_today')?['value'])}</p><p>View all tickets: <a href='https://contoso.sharepoint.com/sites/IT/Lists/SupportTickets'>Open List</a></p>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX006",
+      "name": "SharePoint File Upload Notification",
+      "description": "When file uploaded to SharePoint library, notify Teams with file details",
+      "pattern": "SharePoint File → Teams",
+      "trigger": "SharePoint - When file created",
+      "action": "Teams - Post message",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_a_file_is_created": {
+            "recurrence": {
+              "frequency": "Minute",
+              "interval": 1
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "OnNewFile",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Marketing",
+                "folderId": "/Shared Documents/Campaigns"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Post_file_notification": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>New File Uploaded</b></p><p>File: @{triggerBody()?['Name']}</p><p>Location: @{triggerBody()?['Folder']?['Name']}</p><p>Uploaded by: @{triggerBody()?['Author']?['DisplayName']}</p><p>Size: @{div(triggerBody()?['Size'], 1024)} KB</p>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX007",
+      "name": "Teams Approval to SharePoint Update",
+      "description": "When approval response received in Teams, update SharePoint item status",
+      "pattern": "Teams Approval → SharePoint",
+      "trigger": "Teams - When keywords mentioned",
+      "action": "SharePoint - Update item",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_approval_keywords_mentioned": {
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "WhenKeywordAdded",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "keywords": "approved,rejected"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Update_SharePoint_status": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "UpdateItem",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Finance",
+                "table": "Expense Claims",
+                "id": "@{triggerBody()?['Id']}",
+                "item": {
+                  "ApprovalStatus": "@{if(contains(triggerBody()?['body']?['content'], 'approved'), 'Approved', 'Rejected')}",
+                  "ApprovalDate": "@{utcNow()}",
+                  "ApproverComments": "@{triggerBody()?['body']?['content']}"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX008",
+      "name": "Weekly Excel Report Distribution",
+      "description": "Weekly scheduled flow that reads Excel data and posts report to Teams",
+      "pattern": "Scheduled → Excel → Teams",
+      "trigger": "Recurrence - Weekly",
+      "action": "Excel Get rows + Teams Post",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "Weekly_Report": {
+            "recurrence": {
+              "frequency": "Week",
+              "interval": 1,
+              "startTime": "2024-01-15T08:00:00Z",
+              "timeZone": "GMT Standard Time"
+            },
+            "type": "Recurrence"
+          }
+        },
+        "actions": {
+          "Get_all_rows": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_excelonlinebusiness",
+                "operationId": "GetRows",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+              },
+              "parameters": {
+                "source": "me",
+                "drive": "b!1234567890abcdef",
+                "file": "/Reports/WeeklyMetrics.xlsx",
+                "table": "Metrics",
+                "$top": 500
+              }
+            }
+          },
+          "Post_weekly_report": {
+            "runAfter": {
+              "Get_all_rows": ["Succeeded"]
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>Weekly Metrics Report</b></p><p>Week of: @{formatDateTime(addDays(utcNow(), -7), 'yyyy-MM-dd')} to @{formatDateTime(utcNow(), 'yyyy-MM-dd')}</p><p>Total records: @{length(body('Get_all_rows')?['value'])}</p><p>Report generated: @{formatDateTime(utcNow(), 'yyyy-MM-dd HH:mm')}</p>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX009",
+      "name": "SharePoint Item Update to Teams",
+      "description": "When SharePoint item is modified, post update notification to Teams",
+      "pattern": "SharePoint Modified → Teams",
+      "trigger": "SharePoint - When item modified",
+      "action": "Teams - Post message",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_item_is_modified": {
+            "recurrence": {
+              "frequency": "Minute",
+              "interval": 1
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "GetOnUpdatedItems",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Projects",
+                "table": "Project Tracker"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Post_update_notification": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>Project Updated</b></p><p>Project: @{triggerBody()?['Title']}</p><p>Status: @{triggerBody()?['Status']}</p><p>Progress: @{triggerBody()?['PercentComplete']}%</p><p>Modified by: @{triggerBody()?['Editor']?['DisplayName']}</p><p>Modified: @{formatDateTime(triggerBody()?['Modified'], 'yyyy-MM-dd HH:mm')}</p>"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "EX010",
+      "name": "Multi-Step Approval Workflow",
+      "description": "When SharePoint item created, post to Teams and wait for approval response",
+      "pattern": "SharePoint → Teams → SharePoint Update",
+      "trigger": "SharePoint - When item created",
+      "action": "Teams Post + Conditional Update",
+      "flow": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "parameters": {
+          "$connections": {
+            "defaultValue": {},
+            "type": "Object"
+          }
+        },
+        "triggers": {
+          "When_item_is_created": {
+            "recurrence": {
+              "frequency": "Minute",
+              "interval": 1
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "GetOnNewItems",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Finance",
+                "table": "Purchase Requests"
+              }
+            }
+          }
+        },
+        "actions": {
+          "Post_approval_request": {
+            "runAfter": {},
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_teams",
+                "operationId": "PostMessageToChannel",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+              },
+              "parameters": {
+                "groupId": "12345678-1234-1234-1234-123456789012",
+                "channelId": "87654321-4321-4321-4321-210987654321",
+                "body": {
+                  "contentType": "html",
+                  "content": "<p><b>Approval Required</b></p><p>Request: @{triggerBody()?['Title']}</p><p>Amount: $@{triggerBody()?['Amount']}</p><p>Requestor: @{triggerBody()?['Author']?['DisplayName']}</p><p>Reply 'Approve' or 'Reject' with comments</p>"
+                }
+              }
+            }
+          },
+          "Update_item_status": {
+            "runAfter": {
+              "Post_approval_request": ["Succeeded"]
+            },
+            "type": "OpenApiConnection",
+            "inputs": {
+              "host": {
+                "connectionName": "shared_sharepointonline",
+                "operationId": "UpdateItem",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "https://contoso.sharepoint.com/sites/Finance",
+                "table": "Purchase Requests",
+                "id": "@{triggerBody()?['ID']}",
+                "item": {
+                  "Status": "Pending Approval",
+                  "NotificationSent": "@{utcNow()}"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

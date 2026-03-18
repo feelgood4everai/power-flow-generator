@@ -1,0 +1,83 @@
+Excel Connector Reference (shared_excelonlinebusiness)
+
+TRIGGERS
+Operation ID,Trigger Name,Description,Parameters Required
+OnNewRow,When a row is added,Fires when a new row is added to a table,"source, drive, file, table"
+OnUpdatedRow,When a row is added or modified,Fires when a row is added or modified,"source, drive, file, table"
+
+ACTIONS
+Operation ID,Action Name,Description,Parameters Required
+GetRow,Get a row,Retrieves a single row by key column,"source, drive, file, table, idColumn, id"
+GetRows,List rows present in a table,Retrieves all rows from a table,"source, drive, file, table, $filter (optional), $top (optional)"
+CreateRow,Insert row,Inserts a new row into a table,"source, drive, file, table, item"
+UpdateRow,Update a row,Updates an existing row,"source, drive, file, table, idColumn, id, item"
+DeleteRow,Delete a row,Deletes a row by key column,"source, drive, file, table, idColumn, id"
+CreateTable,Create table,Creates a new table in a workbook,"source, drive, file, tableRange, columns"
+GetTables,List tables,Lists all tables in a workbook,"source, drive, file"
+GetTable,Get table,Retrieves table details,"source, drive, file, table"
+
+PARAMETERS
+Parameter Name,Type,Description,Example Value
+source,string,File location type,me (OneDrive) or group (SharePoint)
+drive,string,Drive ID for SharePoint files,drive-id-guid
+file,string,File path and name,/Folder/Workbook.xlsx
+table,string,Table name,Table1 or SalesData
+idColumn,string,Key column name,ID or Email
+id,string or number,Key value to look up,123 or john@example.com
+item,object,Row data as key-value pairs,"{""Name"":""John"",""Amount"":100}"
+$filter,string,OData filter query,Amount gt 100
+$top,integer,Maximum rows to return,500
+tableRange,string,Excel range for new table,A1:D10
+columns,array,Column definitions for new table,"[{name: ""ID""}, {name: ""Name""}]"
+
+FILE LOCATION VALUES
+Source Value,Description,Use When
+me,User's OneDrive,File is in personal OneDrive
+group,SharePoint group drive,File is in SharePoint site
+users/{user-id},Specific user's OneDrive,Accessing another user's file
+drives/{drive-id},Specific drive by ID,Known drive ID
+
+DYNAMIC CONTENT
+Property Path,Description,Example
+triggerBody()?['id'],Row key value,123 or john@example.com
+triggerBody()?['{ColumnName}'],Column value by name,Any value from the row
+triggerBody()?['@odata.etag'],Row version for concurrency,etag-value
+outputs('GetRows')?['value'],Array of all rows,[{row1}, {row2}]
+outputs('CreateRow')?['id'],ID of created row,123
+outputs('UpdateRow')?['id'],ID of updated row,123
+
+COMMON COLUMN TYPES
+Data Type,Excel Format,Expression Example
+Text,General or Text,@triggerBody()?['Name']
+Number,Number,@triggerBody()?['Amount']
+Date,Date,@formatDateTime(triggerBody()?['Date'],'yyyy-MM-dd')
+Currency,Currency,@triggerBody()?['Price']
+Boolean,TRUE/FALSE,@triggerBody()?['Active']
+
+FILTER EXAMPLES
+Filter Purpose,Filter Syntax
+Amount greater than 100,Amount gt 100
+Date after today,Date gt '@{utcNow()}'
+Name equals specific value,Name eq 'John'
+Status not equal,Status ne 'Complete'
+Multiple conditions,Amount gt 100 and Status eq 'Active'
+Contains substring,contains(Name,'search')
+
+TABLE OPERATIONS
+Operation,Description
+Create table,Define range and column headers
+List tables,Get all tables in workbook
+Get table,Get specific table metadata
+Insert row,Add new data row
+Update row,Modify existing row
+Delete row,Remove row by key
+
+EXCEL TO SHAREPOINT MAPPING
+Excel Column,SharePoint Column,Expression
+ID (key),ID,@triggerBody()?['ID']
+Title,Title,@triggerBody()?['Title']
+Description,Description,@triggerBody()?['Description']
+AssignedTo,AssignedTo,@triggerBody()?['AssignedTo']
+DueDate,DueDate,@triggerBody()?['DueDate']
+Status,Status,@triggerBody()?['Status']
+Priority,Priority,@triggerBody()?['Priority']
